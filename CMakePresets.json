@@ -21,6 +21,12 @@
             "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
         },
         {
+            "name": "dist",
+            "displayName": "Release binaries for distribution",
+            "inherits": "release",
+            "cacheVariables": { "OB_BUILD_BENCH": "OFF", "OB_DIST": "ON" }
+        },
+        {
             "name": "profile",
             "displayName": "Release with symbols, for perf",
             "inherits": "release",
@@ -41,6 +47,7 @@
     "buildPresets": [
         { "name": "debug",   "configurePreset": "debug" },
         { "name": "release", "configurePreset": "release" },
+        { "name": "dist",    "configurePreset": "dist" },
         { "name": "profile", "configurePreset": "profile" },
         { "name": "asan",    "configurePreset": "asan" }
     ],
@@ -48,6 +55,10 @@
         { "name": "base", "hidden": true, "output": { "outputOnFailure": true } },
         { "name": "debug",   "inherits": "base", "configurePreset": "debug" },
         { "name": "release", "inherits": "base", "configurePreset": "release" },
+        { "name": "dist",    "inherits": "base", "configurePreset": "dist" },
         { "name": "asan",    "inherits": "base", "configurePreset": "asan" }
+    ],
+    "packagePresets": [
+        { "name": "dist", "configurePreset": "dist" }
     ]
 }

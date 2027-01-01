@@ -1,0 +1,72 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 builds portable binaries on Linux and Windows, runs the tests on them,
+# and publishes both archives on the GitHub release page of the tag.
+# Started by hand, it does the same without publishing anything.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: package / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-24.04, cc: gcc-14, cxx: g++-14 }
+          - { os: windows-2022, cc: cl,     cxx: cl }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Set up MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: cmake --preset dist -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+
+      - name: Build
+        run: cmake --build --preset dist
+
+      - name: Test
+        run: ctest --preset dist
+
+      - name: Package
+        run: cpack --preset dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orderbook-${{ runner.os }}
+          path: |
+            build/dist/orderbook-*.zip
+            build/dist/orderbook-*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: packages/*
+          generate_release_notes: true
+          body: |
+            Download the archive for your system, extract it and open a terminal in the folder (PowerShell on Windows):
+            `./gen_flow demo.flow`, then `./replay demo.flow`.
+            Requirements: x86-64 CPU; Linux build: glibc 2.39+ (Ubuntu 24.04 or newer).
+            `README.txt` in the archive lists the options.

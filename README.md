@@ -18,10 +18,11 @@ in less than 72 ns.**
 
 ## Run
 
-[Build](#build) the project, then write a flow of one million orders and replay it:
+Download the [latest release](../../releases/latest) for Linux or Windows, or [build it](#build) (the executables are
+then in `build/release`). Open a terminal in that folder (PowerShell on Windows), then write a flow of one million
+orders and replay it:
 
 ```bash
-cd build/release
 ./gen_flow demo.flow --messages 1000000 --seed 1   # write a random flow
 ./replay demo.flow                                 # replay it on the optimized book
 ./replay demo.flow --book baseline                 # replay it on the standard containers
@@ -41,6 +42,8 @@ cmake --preset release
 cmake --build --preset release
 ctest --preset release
 ```
+
+On Windows, run these commands from an *x64 Native Tools Command Prompt*, or open the folder in Visual Studio 2022.
 
 ## Benchmarks
 

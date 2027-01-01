@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(orderbook VERSION 0.1.0 LANGUAGES C CXX)
+project(orderbook VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,6 +11,17 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(OB_BUILD_TESTS "Build the unit tests"       ON)
 option(OB_BUILD_BENCH "Build the micro-benchmarks" ON)
 option(OB_BUILD_TOOLS "Build gen_flow and replay"  ON)
+option(OB_DIST        "Portable binaries"          OFF)
+
+# Distributed binaries carry their C++ runtime, so they run without a compiler or redistributable installed
+if(OB_DIST)
+    if(MSVC)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
+        set(CMAKE_POLICY_DEFAULT_CMP0091 NEW) # Applies it to the dependencies too.
+    else()
+        add_link_options(-static-libstdc++ -static-libgcc)
+    endif()
+endif()
 
 #pragma endregion
 
@@ -143,6 +154,34 @@ if(OB_BUILD_BENCH)
         bench/bench_book.cpp
         bench/bench_clock.cpp)
     target_link_libraries(ob_bench PRIVATE orderbook benchmark::benchmark_main ob_warnings)
+endif()
+
+#pragma endregion
+
+#pragma region Packaging
+
+# cpack --preset dist: an archive with the tools, a quick start and the licenses
+if(OB_BUILD_TOOLS)
+    install(TARGETS gen_flow replay RUNTIME DESTINATION . COMPONENT orderbook)
+    install(FILES packaging/README.txt DESTINATION . COMPONENT orderbook)
+    install(FILES LICENSE DESTINATION licenses RENAME orderbook.txt COMPONENT orderbook)
+    install(FILES ${hdr_histogram_SOURCE_DIR}/LICENSE.txt DESTINATION licenses RENAME hdr-histogram.txt
+            COMPONENT orderbook)
+
+    if(WIN32)
+        set(CPACK_GENERATOR ZIP)
+        set(packageSystem windows)
+    else()
+        set(CPACK_GENERATOR TGZ)
+        set(packageSystem linux)
+    endif()
+    set(CPACK_PACKAGE_FILE_NAME "orderbook-${PROJECT_VERSION}-${packageSystem}-x64")
+    set(CPACK_COMPONENT_INCLUDE_TOPLEVEL_DIRECTORY ON)
+    set(CPACK_STRIP_FILES ON)
+    set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
+    set(CPACK_COMPONENTS_ALL orderbook)
+    set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
+    include(CPack)
 endif()
 
 #pragma endregion
