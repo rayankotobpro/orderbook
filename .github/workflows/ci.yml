@@ -17,7 +17,7 @@ jobs:
           - { name: Clang / asan,    os: ubuntu-24.04, cxx: clang++-18, preset: asan }
           - { name: MSVC / release,  os: windows-2022, cxx: cl,         preset: release }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Linux packages
         if: runner.os == 'Linux'
@@ -25,7 +25,10 @@ jobs:
 
       - name: Set up MSVC environment
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $vars = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && set"
+          $vars -match '^(PATH|INCLUDE|LIB|LIBPATH)=' | Add-Content $env:GITHUB_ENV
 
       - name: Configure
         run: cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
@@ -46,7 +49,7 @@ jobs:
     name: clang-format + clang-tidy
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Same LLVM version as in development: formatting differs between major versions
       - name: Install LLVM 21

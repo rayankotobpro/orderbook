@@ -21,7 +21,7 @@ jobs:
           - { os: ubuntu-24.04, cc: gcc-14, cxx: g++-14 }
           - { os: windows-2022, cc: cl,     cxx: cl }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Linux packages
         if: runner.os == 'Linux'
@@ -29,7 +29,10 @@ jobs:
 
       - name: Set up MSVC environment
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $vars = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && set"
+          $vars -match '^(PATH|INCLUDE|LIB|LIBPATH)=' | Add-Content $env:GITHUB_ENV
 
       - name: Configure
         run: cmake --preset dist -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
@@ -43,7 +46,7 @@ jobs:
       - name: Package
         run: cpack --preset dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: orderbook-${{ runner.os }}
           path: |
@@ -56,12 +59,12 @@ jobs:
     needs: package
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: packages
           merge-multiple: true
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: packages/*
           generate_release_notes: true
