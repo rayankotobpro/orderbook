@@ -1,0 +1,62 @@
+# Static analysis profile for the project's own code (include, src, bench, tools).
+# Run it with tools/run_clang_tidy.sh. Every disabled check below conflicts with a deliberate project convention:
+#
+#   bugprone-easily-swappable-parameters      price and quantity are often passed side by side
+#   cppcoreguidelines-avoid-magic-numbers,
+#   readability-magic-numbers                 constants are named where the name adds information
+#   cppcoreguidelines-macro-usage             platform detection and benchmark registration need macros
+#   cppcoreguidelines-non-private-member-variables-in-classes,
+#   misc-non-private-member-variables-in-classes
+#                                             orders and events are plain aggregates on purpose
+#   cppcoreguidelines-pro-bounds-*            the hot path indexes flat arrays without bounds checks
+#   cppcoreguidelines-pro-type-const-cast,
+#   cppcoreguidelines-pro-type-reinterpret-cast,
+#   cppcoreguidelines-pro-type-vararg         flow files are mapped, read and written through the system interfaces
+#   cppcoreguidelines-use-enum-class          local enums used as array indices are unscoped
+#   misc-const-correctness                    const is used where it documents intent, not on every local
+#   misc-include-cleaner                      does not understand umbrella headers
+#   modernize-use-designated-initializers     short aggregates read better positionally
+#   modernize-use-nodiscard                   [[nodiscard]] is placed by hand on query functions
+#   modernize-use-trailing-return-type        project style
+#   readability-braces-around-statements      project style: single-statement bodies without braces
+#   readability-identifier-length             short names (id, it) are clear in small scopes
+#   readability-math-missing-parentheses      operator precedence of * over + is not ambiguous
+#   readability-uppercase-literal-suffix      project style
+#   readability-use-concise-preprocessor-directives
+#                                             #if defined(...) is kept uniform with combined conditions
+Checks: >
+  bugprone-*,
+  concurrency-*,
+  cppcoreguidelines-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  readability-*,
+  -bugprone-easily-swappable-parameters,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-macro-usage,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -cppcoreguidelines-pro-bounds-*,
+  -cppcoreguidelines-pro-type-const-cast,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-type-vararg,
+  -cppcoreguidelines-use-enum-class,
+  -misc-const-correctness,
+  -misc-include-cleaner,
+  -misc-non-private-member-variables-in-classes,
+  -modernize-use-designated-initializers,
+  -modernize-use-nodiscard,
+  -modernize-use-trailing-return-type,
+  -readability-braces-around-statements,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -readability-math-missing-parentheses,
+  -readability-uppercase-literal-suffix,
+  -readability-use-concise-preprocessor-directives
+CheckOptions:
+  # Deleting the copy operations already removes the implicit moves: no need to spell them out.
+  cppcoreguidelines-special-member-functions.AllowMissingMoveFunctionsWhenCopyIsDeleted: true
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/(include|src|bench|tools)/.*'
+ExcludeHeaderFilterRegex: '.*/build/.*'
+FormatStyle: none

@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: GCC / release,   os: ubuntu-24.04, cxx: g++-14,     preset: release }
+          - { name: Clang / release, os: ubuntu-24.04, cxx: clang++-18, preset: release }
+          - { name: Clang / asan,    os: ubuntu-24.04, cxx: clang++-18, preset: asan }
+          - { name: MSVC / release,  os: windows-2022, cxx: cl,         preset: release }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Set up MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+      # Only checks that every benchmark runs: shared runners are too noisy to compare timings
+      - name: Benchmark smoke run
+        if: matrix.preset == 'release'
+        shell: bash
+        run: ./build/release/ob_bench --benchmark_min_time=0.01s
+
+  static-analysis:
+    name: clang-format + clang-tidy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same LLVM version as in development: formatting differs between major versions
+      - name: Install LLVM 21
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          wget -qO llvm.sh https://apt.llvm.org/llvm.sh && sudo bash llvm.sh 21
+          sudo apt-get install -y clang-format-21 clang-tidy-21
+
+      - name: clang-format
+        run: CLANG_FORMAT=clang-format-21 tools/check_format.sh
+
+      - name: clang-tidy
+        run: |
+          cmake --preset debug -DCMAKE_CXX_COMPILER=clang++-21
+          RUN_CLANG_TIDY=run-clang-tidy-21 tools/run_clang_tidy.sh
