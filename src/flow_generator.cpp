@@ -80,11 +80,14 @@ namespace ob
 
     Message FlowGenerator::immediate(OrderType type)
     {
+        // One draw per statement: C++ does not specify the order of two draws in the same expression.
         const Side  side  = drawSide();
         const Price limit = drawCrossingPrice(side);
+        const Qty   lot   = drawQty();
+        const Qty   lots  = 1 + m_random.below(2);
         return {.id        = m_nextId++,
                 .price     = type == OrderType::Market ? 0 : limit,
-                .qty       = drawQty() * (1 + m_random.below(2)),
+                .qty       = lot * lots,
                 .side      = side,
                 .orderType = type};
     }
