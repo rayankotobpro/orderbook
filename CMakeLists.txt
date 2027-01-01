@@ -110,12 +110,15 @@ if(OB_BUILD_TESTS)
         tests/test_tick_set.cpp
         tests/test_types.cpp)
     target_link_libraries(ob_tests PRIVATE orderbook doctest::doctest ob_warnings)
+    # doctest only forward-declares std::ostream by default: MSVC needs its definition to print a std::string_view
+    target_compile_definitions(ob_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS)
 
     # Its own program: it replaces the global operator new, which would slow the other tests down
     add_executable(ob_allocation_tests
         tests/test_main.cpp
         tests/test_allocations.cpp)
     target_link_libraries(ob_allocation_tests PRIVATE orderbook doctest::doctest ob_warnings)
+    target_compile_definitions(ob_allocation_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS)
     add_test(NAME allocations COMMAND ob_allocation_tests)
 
     # Two entries, so that ctest -j runs the long comparison next to the quick scenarios
